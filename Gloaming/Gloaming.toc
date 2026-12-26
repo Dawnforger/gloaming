@@ -1,0 +1,17 @@
+## Interface: 30300
+## Title: Gloaming |cff9f7fffCombat Text|r
+## Notes: Scrolling combat text built for the Hour of Twilight project.
+## Author: HighSocietyRaiding
+## Version: 0.2.0
+## SavedVariables: GloamingDB
+## SavedVariablesPerCharacter: GloamingStats
+
+Core.lua
+Events.lua
+Display.lua
+Parser.lua
+Sources.lua
+HoT.lua
+Stats.lua
+Config.lua
+Options.lua
