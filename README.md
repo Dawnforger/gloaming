@@ -21,7 +21,7 @@ To build the zip yourself, run `./package.sh`. It writes to `dist/`.
 | `crits` | static "pop" area: killing blows, low health/mana, resource alerts, sticky events |
 | `twilight` | Hour of Twilight systems (server messages, custom resources, mapped spells) |
 
-Repeated non-crit hits of one spell within 0.3 s merge into one line (`610 x2`). Crits pop in larger. Damage is coloured by spell school, including custom schools HoT registers. Vehicles count as you.
+Hits of one spell landing within 0.3 s combine into one line. An AoE like Howling Blast or Cone of Cold shows as `10000 (10 Hits, 3 Crits, AVG 1000)`. The average and the crit merging can each be turned off on the General tab or with `/gloam merge avg off` and `/gloam merge crits off`. Crits pop in larger. Damage is coloured by spell school, including custom schools HoT registers. Vehicles count as you.
 
 ## Options window
 
@@ -47,7 +47,8 @@ route <KEY> <area>       move an event type to another area
 color <KEY> rrggbb
 style <area> up|down|arcleft|arcright|static
 area add|remove <name>   custom scroll areas
-size <n>  merge <sec>  blizzard on|off  toggle on|off  reset
+size <n>  blizzard on|off
+merge <sec> | avg on|off | crits on|off   AoE combining  toggle on|off  reset
 sniff                    discovery mode (see below)
 spell <id> <KEY>|clear   route a spell ID to an event type
 resource add <idx> <name> | remove <name> | list

@@ -90,9 +90,12 @@ cmd("blizzard", "on|off  -- Blizzard's own combat text", function(arg)
 	ns.Print("Blizzard combat text %s.", ns.db.hideBlizzard and "hidden" or "shown")
 end)
 
-cmd("merge", "<seconds>  -- merge window, 0 disables", function(arg)
+cmd("merge", "<seconds> | avg on|off | crits on|off  -- AoE combining", function(arg)
+	local opt, v = arg:match("^(%a+)%s*(%a*)")
+	if opt == "avg" then ns.db.mergeAverage = v ~= "off"; return ns.Print("Average on combined hits %s.", ns.db.mergeAverage and "on" or "off") end
+	if opt == "crits" then ns.db.mergeCrits = v ~= "off"; return ns.Print("Crits in combined lines %s.", ns.db.mergeCrits and "on" or "off") end
 	local n = tonumber(arg); if n then ns.db.mergeWindow = math.max(0, n) end
-	ns.Print("Merge window %.2fs.", ns.db.mergeWindow)
+	ns.Print("Combine window %.2fs.", ns.db.mergeWindow)
 end)
 
 -- HoT bridge commands

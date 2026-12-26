@@ -134,5 +134,34 @@ tick(1)
 ns.ResetBest("Pet: Melee"); ns.ResetDPS(); ns.ResetLifetime()
 expect(st.lifetime == 0 and st.bestDPS.value == 0 and not st.bests["Pet: Melee"] and st.bests["Shadow Bolt"], "resets clear only their target")
 
+
+-- AoE combining: Howling Blast hits 10 targets for 1000 each, 3 crits
+local function aoe(spell, n, crits)
+	wipe(shown)
+	for i = 1, n do
+		ev(CL, 1, "SPELL_DAMAGE", ME, "Tester", 0x511, "0xMOB" .. i, "Ghoul", 0xa48, 49184, spell, 16, 1000, 0, 16, nil, nil, nil, i <= crits and 1 or nil)
+	end
+	tick(0.5)
+	return table.concat(shown, "\n")
+end
+GloamingDB.abbreviate = false
+local out = aoe("Howling Blast", 10, 3)
+expect(out:find("10000 %(10 Hits, 3 Crits, AVG 1000%) %(CRIT%)"), "AoE line with crits + avg: " .. out)
+out = aoe("Cone of Cold", 10, 0)
+expect(out == "[outgoing] 10000 (10 Hits, AVG 1000) +icon", "AoE line without crits: " .. out)
+GloamingDB.mergeAverage = false
+out = aoe("Cone of Cold", 4, 0)
+expect(out:find("4000 %(4 Hits%)"), "average optional: " .. out)
+GloamingDB.mergeAverage, GloamingDB.mergeCrits = true, false
+out = aoe("Howling Blast", 5, 2)
+local _, critLines = out:gsub("1000! %(CRIT%)", "")
+expect(critLines == 2 and out:find("3000 %(3 Hits, AVG 1000%)"), "crits get own lines when mergeCrits off: " .. out:gsub("\n", " | "))
+GloamingDB.mergeCrits = true
+out = aoe("Frost Strike", 1, 1)
+expect(out:find("1000! %(CRIT%)") or out:find("1000!"), "single hit unchanged: " .. out)
+GloamingDB.abbreviate = true
+out = aoe("Howling Blast", 10, 0)
+expect(out:find("10.0k %(10 Hits, AVG 1000%)"), "abbreviated total: " .. out)
+
 print(fails == 0 and "ALL PASSED" or (fails .. " FAILED"))
 os.exit(fails == 0 and 0 or 1)

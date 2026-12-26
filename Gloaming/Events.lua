@@ -124,7 +124,16 @@ local function format(t, d)
 	local function esc(v) return (tostring(v or ""):gsub("%%", "%%%%")) end
 	s = s:gsub("{a}", esc(amt)):gsub("{n}", esc(d.name)):gsub("{s}", esc(d.who))
 	s = s:gsub("^%s+", ""):gsub("%s+$", "")
-	if d.count and d.count > 1 then s = s .. string.format(" x%d", d.count) end
+	if d.count and d.count > 1 then
+		-- Combined line, e.g. "10000 (10 Hits, 3 Crits, AVG 1000)". A partial
+		-- (blocked/absorbed) belongs to one hit only, so it's dropped here.
+		local parts = { d.count .. " Hits" }
+		if d.crits and d.crits > 0 then parts[#parts + 1] = d.crits .. (d.crits == 1 and " Crit" or " Crits") end
+		if ns.db.mergeAverage and d.amount then
+			parts[#parts + 1] = "AVG " .. ns.Abbrev(math.floor(d.amount / d.count + 0.5))
+		end
+		return s .. " (" .. table.concat(parts, ", ") .. ")"
+	end
 	if d.partial then s = s .. " " .. d.partial end
 	if d.crit then s = s .. "!" end
 	return s
@@ -141,8 +150,10 @@ local function resolveColor(t, d)
 end
 
 ---------------------------------------------------------------------------
--- Merging: repeated non-crit hits of the same spell within mergeWindow
--- become one line ("1.2k x4").
+-- Combining: hits of the same spell inside mergeWindow (an AoE like Howling
+-- Blast or Cone of Cold landing on many targets, or fast repeats) become one
+-- line: "10000 (10 Hits, AVG 1000)". Crits join the line unless mergeCrits
+-- is off; a line containing a crit pops like a crit.
 ---------------------------------------------------------------------------
 local pending = {}
 local pendingCount = 0
@@ -190,14 +201,17 @@ function G:Emit(key, d)
 	end
 
 	local window = ns.db.mergeWindow or 0
-	if t.merge and not d.crit and d.amount and window > 0 then
+	if t.merge and d.amount and window > 0 and (not d.crit or ns.db.mergeCrits) then
 		local mk = key .. "\001" .. (d.name or "")
 		local e = pending[mk]
 		if e then
-			e.d.amount = e.d.amount + d.amount
-			e.d.count = (e.d.count or 1) + 1
+			local m = e.d
+			m.amount = m.amount + d.amount
+			m.count = (m.count or 1) + 1
+			if d.crit then m.crits = (m.crits or 0) + 1; m.crit = true end
 		else
 			d.count = 1
+			d.crits = d.crit and 1 or 0
 			pending[mk] = { t = t, d = d, flush = GetTime() + window }
 			pendingCount = pendingCount + 1
 			mergeFrame:Show()
